@@ -15,7 +15,8 @@
    workspace 级构建**；`CARGO_BUILD_JOBS=1`；tmpfs 满（/tmp 97%）时用
    `CARGO_TARGET_DIR=$HOME/.cache/<名>`；每条 bash 包 `bash -c 'ulimit -v 1048576; …'`
    （1G，KB）。被 1G 卡死的步骤记入本文件"阻塞账"，不许擅自抬上限。
-3. **并发**：单后台任务；**禁止派生子 agent**；禁多 cargo 并跑。
+3. **并发**：**允许派生 subagent**（2026-11-29 用户修改约束），但子任务仍**原子、不重叠工作目录**、
+   **禁多 cargo 并跑**（跨仓也不并发 cargo）；**单后台构建任务**（每个仓单任务）。
 
 ## 仓库定位与依赖
 
