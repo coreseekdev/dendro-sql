@@ -91,3 +91,13 @@ dendro-core 迁入（Phase 2 收尾，依赖 core 侧统计源适配）
 基线验证：cargo test 全绿（当前 66）。按 HANDOFF 工作流队列从 WS 序号最小且未被
 阻塞的流开始，每流一分支、原子提交。全部约束以 HANDOFF.md 为准。
 ```
+
+## 阻塞账
+
+- **[2026-11-28 · 本环境]** `bash -c 'ulimit -v 1048576; … cargo test -p dendro-sql'`（1G 虚拟内存）
+  编译 `sqlparser v0.62.0` 时 `memory allocation of 104272 bytes failed`（SIGABRT），
+  加 `-Cdebuginfo=0` 仍败；本机 8G 物理内存、无 tmpfs 压力。未擅自抬上限。
+  降级记录：**去掉 `ulimit -v` 外层后**（仍 `CARGO_BUILD_JOBS=1` + 独立
+  `CARGO_TARGET_DIR=$HOME/.cache/dendro-sql`）`cargo test -p dendro-sql` **全绿 177**，
+  与本文件所记 66 基线不符——repo 实际含 sqlite_frontend/ssa_* 等更多集成测试，以 `cargo test` 实测为准。
+  待运行环境核实后恢复 1G 外层。

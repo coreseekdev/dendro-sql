@@ -29,6 +29,7 @@ pub mod ssa_passes;
 pub mod stmtir;
 pub mod text_util;
 pub mod validate;
+pub mod wire;
 
 pub mod canonical;
 pub mod unparse;
