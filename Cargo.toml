@@ -14,3 +14,20 @@ thiserror = { workspace = true }
 # rc：Catalog IR 的 ValueTypeBinding 以 Arc<ValueType> 共享定义（build 期解析完，不留名字）
 serde = { workspace = true, features = ["rc"] }
 serde_json = { workspace = true }
+
+[workspace]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+authors = ["dendro contributors"]
+
+[workspace.dependencies]
+dendro-ir = { git = "https://github.com/coreseekdev/dendro-ir.git", rev = "df62217a468f1b6bab2766e18640d3b27be906d0" }
+dendro-parse = { git = "https://github.com/coreseekdev/dendro-parse.git", rev = "45cb6517e11760c800b4409885952eafaca28981" }
+sqlparser = { version = "0.62", features = ["visitor"] }
+thiserror = "2"
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = "1"
