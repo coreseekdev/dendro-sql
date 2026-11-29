@@ -22,10 +22,47 @@
 
 ```
 dendro-parse (git rev 钉) ──→ dendro-sql ←── dendro-ir (git rev 钉)
+                                   ▲
+   ┌───────────────────────────────┤
+   │ dendro-pgwire / dendro-mywire │   wire member crate（workspace members；
+   │   (本 workspace crates/)      │   纯协议；依赖 dendro-sql，**不依赖 dendro-core**；
+   └───────────────────────────────┘   member 豁免纯度门，不计入 -p dendro-sql）
                                    │
                                    ▼
-                        dendro monorepo (core 消费方，现为 path 依赖；cutover 见 WS9)
+              dendro monorepo dendro-core（**消费方**：依赖本仓 dendro-sql；
+              re-export `dendro_sql::wire::WireSession` + `impl WireSession for Session`；
+              `SqlError`/`ConnGuard`/`ConnSession` re-point；见下「C1/S0b」+ DEVIATIONS）
 ```
+
+### 纯度不变量（S0a/S0b，硬约束，`cargo tree -p dendro-sql` 守卫）
+- 核心 `-p dendro-sql` **不依赖** `dendro-core` / `dendro-pgwire` / `dendro-mywire` /
+  IO / wire；`cargo tree -p dendro-sql` 输出不含 `dendro-core` 与 `dendro-*wire`。
+- wire member（`dendro-pgwire`/`dendro-mywire`）**不依赖 dendro-core**；只依赖 `dendro-sql`。
+- **无环**：dendro-sql 不依赖 dendro-core；dendro-core 依赖 dendro-sql；member 依赖 dendro-sql；
+  dendro-server 依赖 member + dendro-core。
+- `wire::SqlValue`/`ColType`/`ColumnMeta`/`RecordSet`(**纯Rust无Arrow**)/`Output`/`PreparedMeta`
+  由本仓定义；`SqlValue::format_*`(`format_f64`/`format_date`/`format_ts_ms`/`civil_from_days`/
+  `days_from_civil`)下沉；`SqlDialect`/`SqlError`(SQLSTATE)复用本仓。
+- `SqlValue` 已含 `Int32/Date32/TimestampMs`（S0b，对齐 dendro-core，不静默拓宽）；
+  `ConnGuard`/`ConnSession`（S-3，原子 RMW + panic 安全 Drop）已下沉本仓 wire。
+
+### C1/S0b（本次迁入）
+- **wire member**：`crates/dendro-pgwire`（PG wire v3；`handle_connection(stream, Box<dyn WireSession>, PgConfig)`；
+  `#![deny(unsafe_code)]`；std::net+thread；无业务逻辑）+ `crates/dendro-mywire`（MySQL wire v10；
+  `handle_connection` + `SessionFactory`）；workspace `members` 加入；**原 monorepo crate 未删**。
+- **serve→session factory**：`dendro-pgwire::serve(addr, SessionFactory)` /
+  `serve_with_config` / `serve_listener(listener, SessionFactory, cfg)`；
+  `dendro-mywire::serve(addr, cfg, SessionFactory)` / `serve_with` / `serve_listener`；
+  `SessionFactory = Arc<dyn Fn() -> Box<dyn WireSession> + Send + Sync>`；**不依赖 dendro-core `Database`**。
+- **类型对齐**：wire member 全部从 `dendro_sql::wire::*` 取类型（`Output`/`SqlValue`/`ColType`/
+  `ColumnMeta`/`RecordSet`/`PreparedMeta`）；`SqlDialect`/`SqlError` 从 `dendro_sql`；
+  `PreparedMeta`（S0a 名）替代 dendro-core `PrepareMeta`。
+- **协议奇偶**：迁移前后 `#[test]` 数量与测试名一致（pgwire 67 / mywire 39），
+  协议单测全绿；pgwire 纯 Rust RecordSet 重写 Arrow 构造（行为同）。
+- 验证（**补充：不加 ulimit**）：`cargo test -p dendro-sql`=180、`-p dendro-pgwire`、
+  `-p dendro-mywire`、`cargo check -p dendro-pgwire -p dendro-mywire`、`cargo tree -p dendro-sql` 绿。
+  **1G `ulimit -v 1048576` 下 `sqlparser` 编译 OOM（连原 main 亦然）——环境阻塞，记阻塞账，不抬上限。**
+
 
 - 依赖升级：两上游仓各自有 HANDOFF/PROGRESS 账本（parse 仓 P1 PG 进行中、P2 MySQL 排队；
   ir 仓见其 PLAN-ir-v2）。升级 = 改根 Cargo.toml 的 rev + 全绿 + 原子提交。

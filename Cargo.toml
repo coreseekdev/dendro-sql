@@ -17,6 +17,9 @@ serde_json = { workspace = true }
 
 [workspace]
 resolver = "2"
+# C1/S0b：wire member crate（纯协议层；依赖 dendro-sql，不依赖 dendro-core；
+# 核心 `-p dendro-sql` 不受影响，纯度门 `cargo tree -p dendro-sql` 豁免 member）。
+members = ["crates/dendro-pgwire", "crates/dendro-mywire"]
 
 [workspace.package]
 version = "0.1.0"
@@ -31,3 +34,8 @@ sqlparser = { version = "0.62", features = ["visitor"] }
 thiserror = "2"
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = "1"
+# C1/S0b wire member crates（dendro-pgwire / dendro-mywire）所需：
+# 传输 std::net+std::thread；bytes/tracing/tokio 仅协议编解码 + 日志 + 测试。
+bytes = "1"
+tracing = "0.1"
+tokio = { version = "1", features = ["full"] }

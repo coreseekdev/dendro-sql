@@ -1,0 +1,16 @@
+[package]
+name = "dendro-mywire"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+# C1/S0b：wire member crate。依赖 dendro-sql（wire 契约 + SqlDialect + SqlError），
+# **不依赖 dendro-core**；不引入 IO/引擎业务逻辑。传输 std::net + std::thread。
+[dependencies]
+dendro-sql = { path = "../.." }
+sha1 = "0.10"
+tracing.workspace = true
+
+[dev-dependencies]
+mysql = "26"
+# S0b：wire RecordSet 已纯 Rust；不再需要 arrow dev-dep。
