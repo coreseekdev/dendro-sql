@@ -1,0 +1,46 @@
+# DEVIATIONS / 迁移偏差账（dendro-sql）
+
+> 记录与上游 `coreseekdev/dendro` 的**有意差异**与**未完成项**；每项给出原因 + 后续归属。
+> 格式参照 `dendro-parse/docs/DEVIATIONS.md` 的“不许静默偏离”纪律。
+
+## D-1 wire 迁入 `-sql`（C1，2026-11-29）
+
+**背景**：用户定案把 `coreseekdev/dendro` 的 wire 协议迁入 `dendro-sql`；要求
+`dendro-sql` 对外提供 PG | MySQL wire，SQLite 走嵌入式 `dendro-parse`（无 wire）。
+
+**已做（S0a + S0b 可验证部分）**
+- `dendro-sql/src/wire.rs`：`WireSession` + 结果类型下沉；形状**逐一对齐**
+  `dendro_core::{types,engine}`（`ColType`/`SqlValue`/`ColumnMeta`/`RecordSet`/
+  `Output`/`PrepareMeta`/`ConnGuard`/`ConnSession`），复用自有
+  `SqlDialect`（唯一分派点）/`SqlError`（SQLSTATE）。
+- `crates/dendro-pgwire`、`crates/dendro-mywire` 从 monorepo **搬入** dendro-sql
+  workspace（`members`），**依赖 `dendro-sql`，不依赖 `dendro-core`**。
+
+**与上游的有意差异（不静默）**
+1. **`RecordSet` 无 Arrow**：上游 `dendro_core::types::RecordSet` 用
+   `batches: Vec<arrow::RecordBatch>` + `direct_rows`；本仓为纯行 `rows: Vec<Vec<SqlValue>>`，
+   并提供等价的 `total_rows()` / `text_rows()`。**Arrow 互转由适配层（dendro-core / dendro-db-engine）
+   负责**，wire member 不引入 Arrow。
+2. **`serve` 便利入口移除**：`dendro-pgwire` / `dendro-mywire` 不再有
+   `serve(addr, Arc<Database>, …)`；改为 `SessionFactory = Arc<dyn Fn() -> Box<dyn WireSession>>`
+   （`serve_with` / `serve_listener`）。生产侧在 dendro-core/dendro-server 适配 `Database::new_session`。
+   这是为**去掉 `dendro-core` 依赖**、保住 `-p dendro-sql` 纯度。
+3. **`PrepareMeta` 命名**：上游 `engine::PrepareMeta`；本仓 `wire::PrepareMeta`（同形）。
+4. **`ConnGuard`/`ConnSession` 复制下沉**：实现逐字对齐上游（计数/上限/`rejected`/RAII Drop）；
+   待 monorepo 改为 `pub use dendro_sql::wire::{ConnGuard, ConnSession}` 后收敛为单一类型。
+
+**未完成 / 后续（S0b 剩余 + WS9）**
+- [ ] monorepo `dendro-core`：`pub use dendro_sql::wire::WireSession` + 保留
+      `impl WireSession for Session`；`ConnGuard`/`ConnSession`/wire 类型统一（单一类型身份）。
+- [ ] `dendro-server` 改依赖 dendro-sql wire member + 用 `SessionFactory` 适配 `Database`。
+- [ ] 删除 monorepo 原 `crates/dendro-pgwire` / `crates/dendro-mywire`（原子迁移；
+      **不碰用户 WIP**）。
+- [ ] `dendro-pgwire/tests/tokio_pg.rs` 依赖 `Database::open`，**未搬入**（需引擎适配后再补）。
+- [ ] 纯度 CI：`cargo tree -p dendro-sql` 仍须无 engine/objstore/metrics；wire member 豁免。
+- [ ] WS9 monorepo cutover。
+
+## D-2 验证口径
+
+- `cargo test -p dendro-sql`：**182 绿**（原 177 + wire 5）。
+- `cargo test -p dendro-pgwire`：**34 绿**；`-p dendro-mywire`：**15 绿**（src 单测）。
+- 未在 monorepo 完整 workspace 下验证（避免动 WIP），S0b 剩余项标注如上。

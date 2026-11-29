@@ -1,0 +1,12 @@
+[package]
+name = "dendro-mywire"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "MySQL wire protocol server (pure protocol; depends on dendro-sql, not dendro-core)"
+publish = false
+
+[dependencies]
+dendro-sql = { path = "../.." }
+sha1 = "0.10"
+tracing = "0.1"

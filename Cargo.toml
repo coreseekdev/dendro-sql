@@ -17,6 +17,7 @@ serde_json = { workspace = true }
 
 [workspace]
 resolver = "2"
+members = [".", "crates/dendro-pgwire", "crates/dendro-mywire"]
 
 [workspace.package]
 version = "0.1.0"

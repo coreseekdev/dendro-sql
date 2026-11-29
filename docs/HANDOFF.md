@@ -18,7 +18,15 @@
 3. **并发**：**允许派生 subagent**（2026-11-29 用户修改约束），但子任务仍**原子、不重叠工作目录**、
    **禁多 cargo 并跑**（跨仓也不并发 cargo）；**单后台构建任务**（每个仓单任务）。
 
-## 仓库定位与依赖
+## 状态快照（2026-11-29）
+
+- **S0a/S0b（C1 wire 迁入）**：`src/wire.rs` 下沉 + `crates/dendro-pgwire` / `crates/dendro-mywire`
+  搬入 workspace（依赖 dendro-sql，不依赖 dendro-core）。验证：`cargo test -p dendro-sql` 182 绿、
+  `-p dendro-pgwire` 34、`-p dendro-mywire` 15。**剩余**（monorepo `dendro-core` re-export/impl、
+  `dendro-server` 适配、删除原 crate、WS9、`tokio_pg` 集成测试）见 `docs/DEVIATIONS.md` D-1。
+- 上游 pin：dendro-ir `df62217`、dendro-parse `45cb651`（parse main 已到 `2b30e97`，pin 未动）。
+
+
 
 ```
 dendro-parse (git rev 钉) ──→ dendro-sql ←── dendro-ir (git rev 钉)
