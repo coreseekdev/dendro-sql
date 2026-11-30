@@ -26,8 +26,8 @@ license = "Apache-2.0"
 authors = ["dendro contributors"]
 
 [workspace.dependencies]
-dendro-ir = { git = "https://github.com/coreseekdev/dendro-ir.git", rev = "fed2b011854b4977fbcf5851a4a3873eed339615" }
-dendro-parse = { git = "https://github.com/coreseekdev/dendro-parse.git", rev = "5f79c0d25346e8a2016eb001a3e701979315b5a8" }
+dendro-ir = { git = "https://github.com/coreseekdev/dendro-ir.git", rev = "fc5f852c2fc2eaba813c1b0b1835c720be7cbe59" }
+dendro-parse = { git = "https://github.com/coreseekdev/dendro-parse.git", rev = "5cc2b83bcc1571bce4cfc9c95dbea78c9f48f55d" }
 sqlparser = { version = "0.62", features = ["visitor"] }
 thiserror = "2"
 serde = { version = "1", features = ["derive", "rc"] }

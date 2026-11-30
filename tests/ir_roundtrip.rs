@@ -58,6 +58,8 @@ fn select_shapes_roundtrip_through_ir() {
         "SELECT id FROM a UNION SELECT id FROM b",
         "SELECT id FROM a UNION ALL SELECT id FROM b",
         "SELECT id FROM a UNION SELECT id FROM b ORDER BY id LIMIT 5",
+        "WITH w AS (SELECT id FROM t) SELECT * FROM w",
+        "WITH a(x) AS (SELECT id FROM t), b AS (SELECT x FROM a) SELECT * FROM b",
     ] {
         roundtrip(sql);
     }

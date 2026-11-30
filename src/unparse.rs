@@ -145,6 +145,48 @@ pub fn plan_to_sql(p: &Plan) -> UResult {
         }
     }
     // ---- FROM 侧：剩余子树 ----
+    // 根/融合链尾为 Cte 链：扁平化为单个 WITH 列表（声明序），
+    // 避免嵌套 WITH（非法/重解析失败）。ORDER/LIMIT 作用于整体。
+    if let Plan::Cte { .. } = cur {
+        let mut ctes: Vec<(&String, &Option<Vec<String>>, &Plan)> = Vec::new();
+        let mut node = cur;
+        while let Plan::Cte {
+            name,
+            names,
+            plan,
+            body,
+        } = node
+        {
+            ctes.push((name, names, plan));
+            node = body;
+        }
+        let mut sql = String::from("WITH ");
+        for (i, (name, names, plan)) in ctes.iter().enumerate() {
+            if i > 0 {
+                sql.push_str(", ");
+            }
+            sql.push_str(&q(name));
+            if let Some(ns) = names {
+                sql.push('(');
+                sql.push_str(&ns.iter().map(|n| q(n)).collect::<Vec<_>>().join(", "));
+                sql.push(')');
+            }
+            sql.push_str(&format!(" AS ({})", plan_to_sql(plan)?));
+        }
+        sql.push(' ');
+        sql.push_str(&plan_to_sql(node)?);
+        if let Some(ob) = &order {
+            sql.push_str(&format!(" ORDER BY {}", ob.join(", ")));
+        }
+        if let Some(n) = limit {
+            sql.push_str(&format!(" LIMIT {n}"));
+        }
+        if offset > 0 {
+            sql.push_str(&format!(" OFFSET {offset}"));
+        }
+        return Ok(sql);
+    }
+
     // 根/融合链尾为 SetOp：直接渲染复合链（不包 SELECT * FROM (…) 派生表，
     // 否则重解析可能失败）。ORDER/LIMIT 作用于整体。
     if let Plan::SetOp {

@@ -129,3 +129,10 @@
   `left {UNION[ ALL]|EXCEPT|INTERSECT} right` + 外层 ORDER/LIMIT，不再包
   `SELECT * FROM (…)`（该形态此前 IR 重解析失败）。
 - 语料 IR e2e：checked 317 → **319**，gaps 458 → **456**；union 形状加入 12 形状集。
+
+## D-32 发射：根 CTE 链扁平化为单个 WITH 列表；IR 语料 checked=340
+
+- `plan_to_sql`：根/链尾为 `Plan::Cte` 时按声明序扁平化 `WITH a AS (...), b AS (...) body`
+  （此前嵌套 `WITH` 非法/重解析失败）。
+- caps `std.cte=native` + CTE lowering 接入后：IR 语料 checked **319 → 340**（gaps 456 → 435）。
+- 12 形状集加入 CTE（from-table 形态；常量 `SELECT 1` 仍受 `Plan::Values` 发射限制）。

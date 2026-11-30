@@ -575,7 +575,6 @@ fn unsupported_constructs_fail_loudly() {
     assert_unsupported("SELECT * FROM (SELECT 1) AS s", "subquery in FROM");
     assert_unsupported("SELECT * FROM json_each('x')", "table-valued function");
     assert_unsupported("SELECT (SELECT 1) FROM t", "expression operator TK_SELECT");
-    assert_unsupported("WITH w AS (SELECT 1) SELECT * FROM w", "WITH/CTE");
     assert_unsupported("SELECT t.* FROM t", "qualified wildcard");
     assert_unsupported("SELECT a FROM t ORDER BY a NULLS FIRST", "NULLS FIRST");
     assert_unsupported("SELECT * FROM t WHERE a IN (SELECT b FROM u)", "IN (SELECT");
