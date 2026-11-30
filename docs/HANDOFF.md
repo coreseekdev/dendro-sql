@@ -56,9 +56,10 @@ dendro-parse (git rev 钉) ──→ dendro-sql ←── dendro-ir (git rev 钉
 - 测试：`stmtir::access_gate_tests`（创建拒绝 / 注册引用拒绝 / 非受保护放行）。
 - 待：SessionLocal 永不放宽 RowPolicy 的网关策略接线。
 
-### WS3 required_privs 覆盖面补全（golden 已定格缺口的可见性）
-- 缺口：可写 CTE 的 INSERT 目标/源行、表达式子查询内 DML、MERGE/COPY/DDL 臂
-- **行为变更**——单独分支、单独原子提交、G0 golden 有意更新并人工审阅 diff
+### WS3 required_privs 覆盖面补全（2026-11-30 落地）
+- ✅ 可写 CTE、表达式子查询内 DML、MERGE、COPY TO/FROM、UPDATE … FROM、
+  DELETE … USING、CREATE TABLE AS SELECT；golden 5 行有意更新并审阅。
+- 未修：CTE 别名假阳性 `w:1`（先前即存在）；DDL 权限位（所有权面归执行器）。
 
 ### WS4 validate() enforce 版
 - 前置：影子版在生产/语料积累 catalog 命中率基线（`CatalogStats::hit_rate`）

@@ -2,7 +2,7 @@ pg	ro	-	allow	ro	orders:1	SELECT id FROM orders WHERE total > 10
 pg	ro	-	allow	ro	a:1,b:1	SELECT id FROM a UNION SELECT id FROM b
 pg	ro	-	allow	ro	t:1	EXPLAIN SELECT * FROM t
 pg	ro	-	allow	ro	t:1	EXPLAIN ANALYZE SELECT * FROM t
-pg	ro	-	allow	ro		COPY t TO '/tmp/x.csv' (FORMAT csv)
+pg	ro	-	allow	ro	t:1	COPY t TO '/tmp/x.csv' (FORMAT csv)
 pg	ro	-	allow	ro		FETCH 10 FROM c
 mysql	ro	-	allow	ro		SHOW TABLES
 mysql	ro	-	allow	ro		SHOW VARIABLES
@@ -13,11 +13,11 @@ pg	write	-	deny	rw	s:1,t:2	INSERT INTO t SELECT * FROM s
 pg	write	-	deny	rw	t:4	UPDATE t SET v = 2
 pg	write	-	deny	rw	t:8	DELETE FROM t WHERE id = 1
 pg	write	-	deny	rw	t:8	TRUNCATE TABLE t
-pg	write	-	deny	rw		MERGE INTO t USING s ON t.id = s.id WHEN MATCHED THEN UPDATE SET v = 1
-pg	write	-	deny	rw		COPY t FROM '/tmp/x.csv'
+pg	write	-	deny	rw	s:1,t:14	MERGE INTO t USING s ON t.id = s.id WHEN MATCHED THEN UPDATE SET v = 1
+pg	write	-	deny	rw	t:2	COPY t FROM '/tmp/x.csv'
 pg	write	-	deny	rw		CALL do_stuff()
-pg	write	-	deny	rw	w:1	WITH w AS (INSERT INTO t SELECT id FROM s RETURNING id) SELECT * FROM w
-pg	write	-	deny	rw	t:1	SELECT * FROM t WHERE EXISTS (WITH w AS (DELETE FROM s RETURNING 1) SELECT 1 FROM w)
+pg	write	-	deny	rw	s:1,t:2,w:1	WITH w AS (INSERT INTO t SELECT id FROM s RETURNING id) SELECT * FROM w
+pg	write	-	deny	rw	s:8,t:1,w:1	SELECT * FROM t WHERE EXISTS (WITH w AS (DELETE FROM s RETURNING 1) SELECT 1 FROM w)
 pg	write	-	deny	rw	t:1	SELECT * INTO t2 FROM t
 pg	write	-	deny	rw	t:1	SELECT * INTO TEMP TABLE t2 FROM t
 pg	schema	-	deny	rw		CREATE TABLE t (id INT)

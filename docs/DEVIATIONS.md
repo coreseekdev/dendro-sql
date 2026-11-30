@@ -63,3 +63,19 @@
   非受保护 temp 放行）。全量绿。
 - 仍待：`SessionLocal 永不放宽 RowPolicy` 的网关策略接线（policy provider 已在
   `policy.rs`，本钩子只负责遮蔽拒绝）。
+
+## D-18 required_privs 覆盖面补全（WS3，2026-11-30）
+
+- 新增/修正：
+  - **可写 CTE**：`Query.with` 的 CTE 体递归；`SetExpr::{Insert,Update,Delete,Merge}`
+    交给语句语义（INSERT 目标 2、DELETE 8、MERGE 14 …）。
+  - **表达式子查询**：EXISTS / IN (SELECT) / 标量子查询经 sqlparser `Visit` 兜底
+    收集（SELELCT/WHERE/GROUP/HAVING/ORDER/ON 内）。
+  - **MERGE**：目标 `INSERT|UPDATE|DELETE`=14、USING 源 SELECT。
+  - **COPY TO**：源表/查询 SELECT；**COPY FROM**：目标表 INSERT。
+  - **UPDATE … FROM / DELETE … USING**：源表 SELECT；selection 子查询收集。
+  - **CREATE TABLE AS SELECT**：源表 SELECT。
+- **行为变更**：`tests/golden/classification.ir` 有意更新 5 行（COPY TO t:1 / MERGE s:1,t:14 /
+  COPY FROM t:2 / 可写 CTE s:1,t:2,w:1 / EXISTS CTE s:8,t:1,w:1），逐行人工审阅。
+- 已知未修（诚实记录）：CTE **别名**仍被当作表引用（`w:1` 假阳性，先前即存在）；
+  DDL 权限位（CREATE/ALTER/DROP）仍不产出（所有权面归执行器）。
