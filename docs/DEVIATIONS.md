@@ -114,3 +114,11 @@
   两次 IR 经 `ssa_to_plan` 解码必须相等（`SELECT/WHERE/ORDER/LIMIT/GROUP/HAVING/DISTINCT/
   JOIN/CASE/CAST/算术/IN`）。
 - 明确：AST unparse 仅供解析层调试/方言辅助；**pipeline 与改写以 IR 为操作单位**。
+
+## D-28 语料驱动 IR 单位 e2e（SQL→IR→SQL→IR）
+
+- `tests/corpus/ir_select.txt`：turso SQLite 语料的 SELECT/WITH 子集 **775** 条。
+- `tests/ir_roundtrip.rs::ir_select_corpus_roundtrips`：lower → emit(sqlite-3.50) →
+  lower → `ssa_to_plan` **必须相等**；不支持形状冻结在 `tests/corpus/ir_select.gaps`
+  （**checked=317 / gaps=458**；`UPDATE_IR_GAPS=1` 重生成，gap 集变化即失败）。
+- 已知：部分语料仍触发 slt 解析器 panic（进 gap 记录，如 engine.rs:235），后续修。
