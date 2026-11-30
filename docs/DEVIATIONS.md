@@ -88,3 +88,13 @@
   array→MySQL/SQLite No、未知目标/Other→No（fail-closed）。
 - 测试：dendro-ir 3 条 + dendro-sql meta_provider 1 条。
 - 待：把 `compatible` 接进 `emit_target_sql` 的列类型诊断（当前仅类型层可调用）。
+
+## D-20 网关构建块入口 `pipeline::{prepare, prepare_with_meta}`（2026-11-30）
+
+- 一个入口串起 C2=B + C4 + S4：
+  `sql → (SQLite lowering + meta 改写) → 中立方言 IR → [Gateway] legalize+emit 目标 SQL / [Frontend] 输出 IR`。
+- `Mode::{Gateway{target}, Frontend}`；`Prepared{module, root, sql, report}`。
+- 当前源方言仅 **SQLite**；PG/MySQL 待上游 P1/P2，显式 `0A000`（不回落 sqlparser）。
+- `MigrationPolicy` 默认 `on_incompatible=Error`（有损/不兼容显式报错，不静默）。
+- 测试 `tests/pipeline.rs` 3 条：frontend 仅 IR（DISTINCT 已消）、gateway 出 `sqlite-3.50`
+  SQL 且无 DISTINCT、PG/DML 显式拒绝。
