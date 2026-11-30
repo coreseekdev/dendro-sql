@@ -56,7 +56,9 @@ fn frontend_mode_returns_ir_only() {
     .expect("frontend prepare");
     assert!(p.sql.is_none());
     assert!(p.report.is_none());
-    assert!(p.module.ops.iter().all(|o| o.name != "std.distinct"));
+    assert!(!p.direct);
+    let module = p.module.expect("ir");
+    assert!(module.ops.iter().all(|o| o.name != "std.distinct"));
 }
 
 #[test]
@@ -66,7 +68,7 @@ fn gateway_mode_emits_target_sql() {
         "SELECT DISTINCT id FROM users",
         SqlDialect::Sqlite,
         Some(&cat),
-        Mode::Gateway { target: "sqlite-3.50".into() },
+        Mode::Gateway { target: "pg-16".into() },
         MigrationPolicy::default(),
     )
     .expect("gateway prepare");
@@ -74,6 +76,7 @@ fn gateway_mode_emits_target_sql() {
     assert!(sql.to_ascii_uppercase().contains("SELECT"), "{sql}");
     assert!(!sql.to_ascii_uppercase().contains("DISTINCT"), "DISTINCT should be eliminated: {sql}");
     assert!(p.report.is_some());
+    assert!(!p.direct);
 }
 
 #[test]
@@ -115,4 +118,38 @@ fn case_expression_is_emitted() {
     .expect("gateway prepare CASE");
     let sql = p.sql.unwrap();
     assert!(sql.to_ascii_uppercase().contains("CASE"), "{sql}");
+}
+
+#[test]
+fn cast_expression_is_emitted() {
+    let cat = catalog();
+    let p = prepare_with_meta(
+        "SELECT CAST(id AS INTEGER) FROM users",
+        SqlDialect::Sqlite,
+        Some(&cat),
+        Mode::Gateway { target: "sqlite-3.50".into() },
+        MigrationPolicy::default(),
+    )
+    .expect("gateway prepare CAST");
+    let sql = p.sql.unwrap();
+    assert!(sql.to_ascii_uppercase().contains("CAST"), "{sql}");
+}
+
+#[test]
+fn same_dialect_gateway_restores_directly_and_keeps_dialect_features() {
+    let cat = catalog();
+    // 同方言（sqlite -> sqlite-3.50）：直接还原，不 lower 到 std，因此
+    // 原 SQL 的 DISTINCT 保持（不做跨方言/元数据改写），module 为空。
+    let p = prepare_with_meta(
+        "SELECT DISTINCT id FROM users",
+        SqlDialect::Sqlite,
+        Some(&cat),
+        Mode::Gateway { target: "sqlite-3.50".into() },
+        MigrationPolicy::default(),
+    )
+    .expect("same-dialect gateway");
+    assert!(p.direct);
+    assert!(p.module.is_none());
+    let sql = p.sql.unwrap();
+    assert!(sql.to_ascii_uppercase().contains("DISTINCT"), "{sql}");
 }

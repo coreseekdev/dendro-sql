@@ -24,15 +24,19 @@ pub enum Mode {
     Frontend,
 }
 
-/// 准备结果：中立方言 IR +（网关模式）目标 SQL 与迁移报告。
+/// 准备结果。
+///
+/// - **同方言 Gateway（直接还原）**：`direct=true`，`sql=Some(方言 AST 重建)`，
+///   `module/root=None`（不经过 std lower，避免跨方言转换损失）。
+/// - **跨方言 Gateway**：`direct=false`，`module/root` + `sql/report`（legalize 产物）。
+/// - **Frontend**：`module/root` + `sql=None`。
 #[derive(Debug)]
 pub struct Prepared {
-    pub module: Module,
-    pub root: ValueId,
-    /// 仅 `Mode::Gateway`。
+    pub module: Option<Module>,
+    pub root: Option<ValueId>,
     pub sql: Option<String>,
-    /// 仅 `Mode::Gateway`（legalization dispositions）。
     pub report: Option<MigrationReport>,
+    pub direct: bool,
 }
 
 /// 无元数据版本（等价于 `prepare(..., None, ...)`）。
@@ -53,25 +57,72 @@ pub fn prepare_with_meta(
     mode: Mode,
     policy: MigrationPolicy,
 ) -> Result<Prepared> {
-    let (module, root) = lower(sql, source, meta)?;
     match mode {
-        Mode::Frontend => Ok(Prepared {
-            module,
-            root,
-            sql: None,
-            report: None,
-        }),
+        Mode::Frontend => {
+            let (module, root) = lower(sql, source, meta)?;
+            Ok(Prepared {
+                module: Some(module),
+                root: Some(root),
+                sql: None,
+                report: None,
+                direct: false,
+            })
+        }
         Mode::Gateway { target } => {
+            // 同方言：方言 IR/AST 上直接还原（MLIR 语义：不跨方言就不 lower）。
+            if target_dialect(&target) == source_name(source) {
+                return Ok(Prepared {
+                    module: None,
+                    root: None,
+                    sql: Some(direct_restore(sql, source)?),
+                    report: None,
+                    direct: true,
+                });
+            }
+            let (module, root) = lower(sql, source, meta)?;
             let out = emit_target_sql(&module, root, &target, policy).map_err(|e| {
                 SqlError::new("0A000", format!("cannot emit for target `{target}`: {e}"))
             })?;
             Ok(Prepared {
-                module,
-                root,
+                module: Some(module),
+                root: Some(root),
                 sql: Some(out.sql),
                 report: Some(out.report),
+                direct: false,
             })
         }
+    }
+}
+
+fn source_name(source: SqlDialect) -> &'static str {
+    match source {
+        SqlDialect::Sqlite => "sqlite",
+        SqlDialect::Pg => "pg",
+        SqlDialect::MySql => "mysql",
+    }
+}
+
+fn target_dialect(target: &str) -> &str {
+    target
+        .split(['-', '_'])
+        .next()
+        .unwrap_or(target)
+}
+
+/// 同方言直接还原：当前仅 SQLite（sltAST → SQL）。
+fn direct_restore(sql: &str, source: SqlDialect) -> Result<String> {
+    match source {
+        SqlDialect::Sqlite => {
+            let batch = dendro_parse::dialect::slt::parse(sql)
+                .map_err(|e| SqlError::syntax(format!("SQLite parse error: {e}")))?;
+            Ok(dendro_parse::dialect::slt::unparse::unparse_batch(&batch))
+        }
+        SqlDialect::Pg => Err(SqlError::not_supported(
+            "PG same-dialect restore pending (dendro-parse P1)",
+        )),
+        SqlDialect::MySql => Err(SqlError::not_supported(
+            "MySQL same-dialect restore pending (dendro-parse P2)",
+        )),
     }
 }
 

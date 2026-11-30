@@ -98,3 +98,12 @@
 - `MigrationPolicy` 默认 `on_incompatible=Error`（有损/不兼容显式报错，不静默）。
 - 测试 `tests/pipeline.rs` 3 条：frontend 仅 IR（DISTINCT 已消）、gateway 出 `sqlite-3.50`
   SQL 且无 DISTINCT、PG/DML 显式拒绝。
+
+## D-26 pipeline 同方言直接还原（MLIR 语义）
+
+- `Mode::Gateway{target}` 且目标方言 == 源方言：`direct=true`，返回
+  `dendro_parse::dialect::slt::unparse` 的方言重建结果；**不 lower、不做元数据改写**。
+- 跨方言（如 sqlite→pg-16）：`direct=false`，走 `lower(meta) → legalize → emit`。
+- `Prepared` 变为 `{module: Option, root: Option, sql, report, direct}`。
+- 测试 pipeline 6 条：跨方言 emit（pg-16，DISTINCT 已消）、同方言直接还原（DISTINCT 保留、
+  module=None）、Frontend、CASE/CAST、不支持源/DML 显式 0A000。
