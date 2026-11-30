@@ -44,3 +44,11 @@
 - `cargo test -p dendro-sql`：**182 绿**（原 177 + wire 5）。
 - `cargo test -p dendro-pgwire`：**34 绿**；`-p dendro-mywire`：**15 绿**（src 单测）。
 - 未在 monorepo 完整 workspace 下验证（避免动 WIP），S0b 剩余项标注如上。
+
+## D-15 网关复用 parse 的元数据 provider（不再自建）
+
+- 新增 `dendro_sql::meta`：原样 re-export `dendro_parse::meta::*`
+  （File YAML/TOML / CompositeCatalog / introspect 查询与行解码）。
+- 端到端测试 `tests/meta_provider.rs`：introspect base + 文件 ext → Composite
+  → `dendro_parse::lowering::sqlite::parse_sqlite_to_ssa_with_meta` 消除 DISTINCT。
+- 结论：SQLite 嵌入式与网关**同一份 provider 代码**；dendro-sql 仅做入口与编排。
