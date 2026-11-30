@@ -145,6 +145,33 @@ pub fn plan_to_sql(p: &Plan) -> UResult {
         }
     }
     // ---- FROM 侧：剩余子树 ----
+    // 根/融合链尾为 SetOp：直接渲染复合链（不包 SELECT * FROM (…) 派生表，
+    // 否则重解析可能失败）。ORDER/LIMIT 作用于整体。
+    if let Plan::SetOp {
+        op,
+        left,
+        right,
+        all,
+    } = cur
+    {
+        let kw = match *op {
+            "intersect" => "INTERSECT",
+            "except" => "EXCEPT",
+            _ if *all => "UNION ALL",
+            _ => "UNION",
+        };
+        let mut sql = format!("{} {} {}", plan_to_sql(left)?, kw, plan_to_sql(right)?);
+        if let Some(ob) = &order {
+            sql.push_str(&format!(" ORDER BY {}", ob.join(", ")));
+        }
+        if let Some(n) = limit {
+            sql.push_str(&format!(" LIMIT {n}"));
+        }
+        if offset > 0 {
+            sql.push_str(&format!(" OFFSET {offset}"));
+        }
+        return Ok(sql);
+    }
     let from = match cur {
         Plan::Values => return Err(Unsupported("Values（无 FROM 常量输入）".into())),
         Plan::Scan {

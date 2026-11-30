@@ -122,3 +122,10 @@
   lower → `ssa_to_plan` **必须相等**；不支持形状冻结在 `tests/corpus/ir_select.gaps`
   （**checked=317 / gaps=458**；`UPDATE_IR_GAPS=1` 重生成，gap 集变化即失败）。
 - 已知：部分语料仍触发 slt 解析器 panic（进 gap 记录，如 engine.rs:235），后续修。
+
+## D-30 发射：setop 根直接渲染复合链（避免派生表包裹导致重解析失败）
+
+- `unparse::plan_to_sql`：融合链尾为 `Plan::SetOp` 时直接输出
+  `left {UNION[ ALL]|EXCEPT|INTERSECT} right` + 外层 ORDER/LIMIT，不再包
+  `SELECT * FROM (…)`（该形态此前 IR 重解析失败）。
+- 语料 IR e2e：checked 317 → **319**，gaps 458 → **456**；union 形状加入 12 形状集。

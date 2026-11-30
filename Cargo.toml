@@ -27,7 +27,7 @@ authors = ["dendro contributors"]
 
 [workspace.dependencies]
 dendro-ir = { git = "https://github.com/coreseekdev/dendro-ir.git", rev = "fed2b011854b4977fbcf5851a4a3873eed339615" }
-dendro-parse = { git = "https://github.com/coreseekdev/dendro-parse.git", rev = "a7bb3be31e3f22577f913f3d710a19bf9b47c853" }
+dendro-parse = { git = "https://github.com/coreseekdev/dendro-parse.git", rev = "5f79c0d25346e8a2016eb001a3e701979315b5a8" }
 sqlparser = { version = "0.62", features = ["visitor"] }
 thiserror = "2"
 serde = { version = "1", features = ["derive", "rc"] }

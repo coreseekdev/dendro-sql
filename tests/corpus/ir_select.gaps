@@ -44,10 +44,8 @@ emit	select users.first_name, products.name from users join products where users
 lower	SELECT '-4' << '2'	unsupported SQLite SQL: expression operator TK_LSHIFT in P3a at 1:8-19
 lower	SELECT '1' << '2'	unsupported SQLite SQL: expression operator TK_LSHIFT in P3a at 1:8-18
 lower	SELECT '8' << '-2'	unsupported SQLite SQL: expression operator TK_LSHIFT in P3a at 1:8-19
-lower	SELECT 'A' AS dim, val FROM t1 UNION ALL SELECT 'B' AS dim, val FROM t2	unsupported SQLite SQL: compound SELECT (UNION/EXCEPT/INTERSECT) at 1:1-1
-lower	SELECT 'A' AS dim, val FROM t1 WHERE id IN (SELECT id FROM t1 WHERE val = 'apple') UNION ALL SELECT 'B' AS dim, val FROM t2 WHERE id IN (SELECT id FROM t2 WHERE val = 'xenon')	unsupported SQLite SQL: compound SELECT (UNION/EXCEPT/INTERSECT) at 1:1-1
-lower	SELECT 'A' AS dim, val FROM t1 WHERE val = 'apple' UNION ALL SELECT 'B' AS dim, val FROM t2 WHERE val = 'xenon'	unsupported SQLite SQL: compound SELECT (UNION/EXCEPT/INTERSECT) at 1:1-1
-lower	SELECT 'A' AS dim, val, 1 AS n FROM t1 WHERE id IN (SELECT id FROM t1 WHERE val = 'apple') UNION ALL SELECT 'B' AS dim, val, 2 AS n FROM t2 WHERE id IN (SELECT id FROM t2 WHERE val = 'xenon')	unsupported SQLite SQL: compound SELECT (UNION/EXCEPT/INTERSECT) at 1:1-1
+lower	SELECT 'A' AS dim, val FROM t1 WHERE id IN (SELECT id FROM t1 WHERE val = 'apple') UNION ALL SELECT 'B' AS dim, val FROM t2 WHERE id IN (SELECT id FROM t2 WHERE val = 'xenon')	unsupported SQLite SQL: IN (SELECT ...) subquery at 1:1-133
+lower	SELECT 'A' AS dim, val, 1 AS n FROM t1 WHERE id IN (SELECT id FROM t1 WHERE val = 'apple') UNION ALL SELECT 'B' AS dim, val, 2 AS n FROM t2 WHERE id IN (SELECT id FROM t2 WHERE val = 'xenon')	unsupported SQLite SQL: IN (SELECT ...) subquery at 1:1-149
 lower	SELECT (-9 << ((-6) << (9)) >> ((5)) % -10 - + - (-9))	unsupported SQLite SQL: expression operator TK_RSHIFT in P3a at 1:10-53
 lower	SELECT (1 << 2) << 3	unsupported SQLite SQL: expression operator TK_LSHIFT in P3a at 1:9-21
 lower	SELECT (2 << 1) << (1 << 1)	unsupported SQLite SQL: expression operator TK_LSHIFT in P3a at 1:9-27
