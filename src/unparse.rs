@@ -215,6 +215,8 @@ pub fn plan_to_sql(p: &Plan) -> UResult {
         return Ok(sql);
     }
     let from = match cur {
+        // 无 FROM 常量输入：SQL 省略 FROM（`SELECT 1`），而非渲染派生表。
+        Plan::Values => String::new(),
         Plan::Values => return Err(Unsupported("Values（无 FROM 常量输入）".into())),
         Plan::Scan {
             table,
@@ -252,10 +254,20 @@ pub fn plan_to_sql(p: &Plan) -> UResult {
         }
         (None, None) => "*".to_string(),
     };
-    let mut sql = format!(
-        "SELECT {}{select_items} FROM {from}",
-        if distinct { "DISTINCT " } else { "" }
-    );
+    if from.is_empty() && items.is_none() && group.is_none() {
+        return Err(Unsupported("Values（无 FROM 常量输入）".to_string()));
+    }
+    let mut sql = if from.is_empty() {
+        format!(
+            "SELECT {}{select_items}",
+            if distinct { "DISTINCT " } else { "" }
+        )
+    } else {
+        format!(
+            "SELECT {}{select_items} FROM {from}",
+            if distinct { "DISTINCT " } else { "" }
+        )
+    };
     // 链尾无聚合：暂记谓词实为 WHERE（普通过滤）
     let having = if group.is_some() {
         having_pending

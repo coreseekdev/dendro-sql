@@ -136,3 +136,10 @@
   （此前嵌套 `WITH` 非法/重解析失败）。
 - caps `std.cte=native` + CTE lowering 接入后：IR 语料 checked **319 → 340**（gaps 456 → 435）。
 - 12 形状集加入 CTE（from-table 形态；常量 `SELECT 1` 仍受 `Plan::Values` 发射限制）。
+
+## D-33 发射：无 FROM 常量查询（Values 之上的 Project）
+
+- `plan_to_sql`：`from` 为 `Plan::Values` 且有投影时省略 `FROM`（输出 `SELECT 1`），
+  不再报 “Values 无 FROM 常量输入”；**裸 Values（无投影）仍显式 Unsupported**。
+- IR 语料 checked **340 → 410**（gaps 435 → 365）；12 形状集加 `SELECT 1` / `SELECT 1+2` /
+  `SELECT 1 UNION SELECT 2`。

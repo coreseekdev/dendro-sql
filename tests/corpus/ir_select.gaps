@@ -1,85 +1,15 @@
-emit	SELECT '''a'	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	SELECT 'a' = 'A'	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	SELECT 'a' = 'a'	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	SELECT 'ok'	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	SELECT *	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	SELECT *, 1	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	SELECT -0xA	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	SELECT -1.7976931348623157E+308 - 1e308 -- f64::MIN - 1e308	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	SELECT 0xDEAF	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	SELECT 1	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	SELECT 1.7976931348623157E+308 + 1e308	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	SELECT 2	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
 emit	SELECT DISTINCT t1.id, t1.a FROM t1, t2	legalization failed: target `sqlite-3.50` rejected 1 op(s): std.const: target profile has no capability entry (capability tables must be explicit)
-emit	SELECT JSON_GROUP_ARRAY(JSON_EXTRACT('{"name":"Alice"}', '$.name'))	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	SELECT changes()	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	SELECT changes(), total_changes()	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	SELECT false	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	SELECT sqlite_version()	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	SELECT true	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	WITH a AS (SELECT 1 as x), b AS (SELECT x FROM a), c AS (SELECT x FROM b), d AS (SELECT x FROM c) SELECT * FROM d	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	WITH a(y) AS (SELECT 1), b AS (SELECT y) SELECT * FROM b	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
 emit	WITH cte AS (SELECT 1 AS x INTERSECT SELECT 1) SELECT a.x, b.x FROM cte a, cte b WHERE a.x = b.x	legalization failed: target `sqlite-3.50` rejected 1 op(s): std.const: target profile has no capability entry (capability tables must be explicit)
-emit	WITH cte AS (SELECT 1 AS x UNION ALL SELECT 1 UNION ALL SELECT 2) SELECT a.x, b.x FROM cte a INNER JOIN cte b ON a.x = b.x ORDER BY 1, 2	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
 emit	WITH cte AS (SELECT 1 AS x UNION SELECT 2 EXCEPT SELECT 2) SELECT a.x, b.x FROM cte a, cte b WHERE a.x = b.x	legalization failed: target `sqlite-3.50` rejected 1 op(s): std.const: target profile has no capability entry (capability tables must be explicit)
 emit	WITH cte AS (SELECT 1 AS x UNION SELECT 2 UNION SELECT 3) SELECT a.x, b.x FROM cte a, cte b WHERE a.x = b.x ORDER BY 1	legalization failed: target `sqlite-3.50` rejected 1 op(s): std.const: target profile has no capability entry (capability tables must be explicit)
-emit	WITH cte(col0) AS (SELECT * FROM t1) SELECT 42	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	WITH cte0 AS (SELECT -13 AS c0_0 UNION SELECT -14 UNION SELECT 19 UNION SELECT -13), cte2 AS (SELECT c0_0 AS c2_0 FROM cte0) SELECT t1.c2_0, t2.c0_0 FROM cte2 t1 INNER JOIN cte0 t2 ON t1.c2_0 = t2.c0_0 ORDER BY 1, 2	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	WITH t AS (SELECT 'from_cte' as x) SELECT * FROM t	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	WITH t AS (SELECT 'from_cte' as x) SELECT * FROM v	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	WITH t AS (SELECT 1 INTERSECT SELECT 1 LIMIT 1) SELECT * FROM t	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	WITH t AS (SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3) SELECT COUNT(*) FROM t	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	WITH t AS (SELECT 1 UNION SELECT 2 EXCEPT SELECT 2 LIMIT 2) SELECT * FROM t	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	WITH t AS (SELECT 1 UNION SELECT 2 LIMIT 1) SELECT * FROM t	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	WITH t AS (SELECT 1 UNION SELECT 2 UNION SELECT 3 LIMIT 2 OFFSET 1) SELECT * FROM t ORDER BY 1	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	WITH t AS (SELECT 1 UNION SELECT 2 UNION SELECT 3 LIMIT 2) SELECT * FROM t ORDER BY 1	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	WITH t AS (SELECT 1 as id, 'root' as name UNION SELECT 2, 'child') SELECT a.name, b.name FROM t a LEFT JOIN t b ON a.id <> b.id ORDER BY 1, 2	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	WITH t AS (SELECT 1 as x EXCEPT SELECT 2) SELECT * FROM t	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	WITH t AS (SELECT 1 as x INTERSECT SELECT 1) SELECT * FROM t	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	WITH t AS (SELECT 1 as x UNION ALL SELECT 2) SELECT * FROM t ORDER BY 1	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	WITH t AS (SELECT 1 as x UNION SELECT 2 UNION SELECT 3) SELECT * FROM t ORDER BY 1	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
 emit	WITH t AS (SELECT 1 as x UNION SELECT 2 UNION SELECT 3) SELECT a.x, b.x, c.x FROM t a, t b, t c WHERE a.x = 1 AND b.x = 2 AND c.x = 3	legalization failed: target `sqlite-3.50` rejected 2 op(s): std.const: target profile has no capability entry (capability tables must be explicit); std.const: target profile has no capability entry (capability tables must be explicit)
-emit	WITH t AS (SELECT 1 as x UNION SELECT 2) SELECT * FROM t JOIN t as t2 ON t.x = t2.x ORDER BY 1	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	WITH t AS (SELECT 1 as x UNION SELECT 2) SELECT * FROM t ORDER BY 1	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
 emit	WITH t AS (SELECT 1 as x UNION SELECT 2) SELECT * FROM t as a, t as b ORDER BY 1, 2	legalization failed: target `sqlite-3.50` rejected 1 op(s): std.const: target profile has no capability entry (capability tables must be explicit)
-emit	WITH t AS (SELECT 1 as x UNION SELECT 2), u AS (SELECT * FROM t) SELECT * FROM u ORDER BY 1	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	WITH t AS (SELECT 1 as x) SELECT * FROM t	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
 emit	WITH t AS (SELECT 1 as x) SELECT * FROM t, t as t2	legalization failed: target `sqlite-3.50` rejected 1 op(s): std.const: target profile has no capability entry (capability tables must be explicit)
-emit	WITH t AS (SELECT 1), t AS (SELECT 2) SELECT * FROM t	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	WITH t AS MATERIALIZED (SELECT 1 as x, 2 as y) SELECT x, y FROM t	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	WITH t AS NOT MATERIALIZED (SELECT 1 as x) SELECT * FROM t	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	WITH t(a, b) AS (SELECT 1, 2) SELECT * FROM t	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	WITH t(a, b) AS (SELECT 1, 2) SELECT a, b FROM t	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	WITH t(sum, product) AS (SELECT 3 + 4, 3 * 4) SELECT sum, product FROM t	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	WITH t(x, y) AS (SELECT 1 as a, 2 as b) SELECT x, y FROM t	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	WITH t1 AS (SELECT 1 AS a, 2 AS b UNION SELECT 3, 4), t2 AS (SELECT a, b, a + b AS sum FROM t1) SELECT * FROM t2 ORDER BY a	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	WITH t1 AS (SELECT 1 AS x EXCEPT SELECT 2), t2 AS (SELECT x FROM t1) SELECT * FROM t2	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	WITH t1 AS (SELECT 1 AS x INTERSECT SELECT 1), t2 AS (SELECT x FROM t1) SELECT * FROM t2	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	WITH t1 AS (SELECT 1 AS x UNION ALL SELECT 2), t2 AS (SELECT x FROM t1 WHERE x > 0) SELECT * FROM t2 ORDER BY 1	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	WITH t1 AS (SELECT 1 AS x UNION SELECT 2), t2 AS (SELECT x FROM t1) SELECT * FROM t2 ORDER BY 1	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
 emit	WITH t1 AS (SELECT 1 as x), t2 AS (SELECT 2 as y) SELECT * FROM t1, t2	legalization failed: target `sqlite-3.50` rejected 1 op(s): std.const: target profile has no capability entry (capability tables must be explicit)
 emit	WITH t1 AS MATERIALIZED (SELECT 1 as a), t2 AS NOT MATERIALIZED (SELECT 2 as b), t3 AS (SELECT 3 as c) SELECT * FROM t1, t2, t3	legalization failed: target `sqlite-3.50` rejected 2 op(s): std.const: target profile has no capability entry (capability tables must be explicit); std.const: target profile has no capability entry (capability tables must be explicit)
 emit	WITH t1(a) AS (SELECT 1), t2(b) AS (SELECT 2) SELECT a, b FROM t1, t2	legalization failed: target `sqlite-3.50` rejected 1 op(s): std.const: target profile has no capability entry (capability tables must be explicit)
-emit	WITH t1(a, b) AS (SELECT 1, 2), t2(x, y) AS (SELECT a, b FROM t1) SELECT x, y FROM t2	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	WITH v AS (SELECT 'from_cte' as val) SELECT * FROM v	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	select 'bar' like 'bar%'	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	select 'bar' not like 'bar%'	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
 emit	select * from users, products limit 1	legalization failed: target `sqlite-3.50` rejected 1 op(s): std.const: target profile has no capability entry (capability tables must be explicit)
-emit	select -'E'	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	select -'e'	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	select 2 % 0.5	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	select 4 is not null, '4' is not null, 0 is not null, (1 / 2) is not null	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	select 4 is null, '4' is null, 0 is null, (1 / 2) is null	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	select case 'null else' when 0 then 0 when 1 then 1 end	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	select case 0 when 0 then 'first' else 'second' end	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	select case 1 when 0 then 'zero' when 1 then 'one' else 'two' end	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	select case NULL when 0 then 'first' else 'second' end	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	select case NULL when NULL then 'first' else 'second' end	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	select case when 0 then 'false' when 1 then 'true' else 'null' end	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	select case when 0 then 0 end	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
 emit	select first_name, price from users, products limit 1	legalization failed: target `sqlite-3.50` rejected 1 op(s): std.const: target profile has no capability entry (capability tables must be explicit)
-emit	select format('%d', 3.9)	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
-emit	select printf('%d', 3.9)	target `sqlite-3.50` cannot emit this query: cannot render query: Values（无 FROM 常量输入）
 emit	select u.first_name from users u join products as p where 0 limit 5	legalization failed: target `sqlite-3.50` rejected 1 op(s): std.const: target profile has no capability entry (capability tables must be explicit)
 emit	select u.first_name, p.name from users u join products as p where 1 limit 5	legalization failed: target `sqlite-3.50` rejected 1 op(s): std.const: target profile has no capability entry (capability tables must be explicit)
 emit	select u.first_name, p.name from users u left join products as p where false limit 1	legalization failed: target `sqlite-3.50` rejected 1 op(s): std.const: target profile has no capability entry (capability tables must be explicit)
