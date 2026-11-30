@@ -69,17 +69,11 @@ pub fn prepare_with_meta(
             })
         }
         Mode::Gateway { target } => {
-            // 同方言：方言 IR/AST 上直接还原（MLIR 语义：不跨方言就不 lower）。
-            if target_dialect(&target) == source_name(source) {
-                return Ok(Prepared {
-                    module: None,
-                    root: None,
-                    sql: Some(direct_restore(sql, source)?),
-                    report: None,
-                    direct: true,
-                });
-            }
-            let (module, root) = lower(sql, source, meta)?;
+            // 操作单位是 **IR**：同方言也先 lower 到 SSA，再从 IR 发射（不做跨方言
+            // legalize，也不施加元数据改写——保持“还原”语义）。跨方言才用 meta 改写。
+            let same_dialect = target_dialect(&target) == source_name(source);
+            let lower_meta = if same_dialect { None } else { meta };
+            let (module, root) = lower(sql, source, lower_meta)?;
             let out = emit_target_sql(&module, root, &target, policy).map_err(|e| {
                 SqlError::new("0A000", format!("cannot emit for target `{target}`: {e}"))
             })?;
@@ -88,7 +82,7 @@ pub fn prepare_with_meta(
                 root: Some(root),
                 sql: Some(out.sql),
                 report: Some(out.report),
-                direct: false,
+                direct: same_dialect,
             })
         }
     }
@@ -109,22 +103,6 @@ fn target_dialect(target: &str) -> &str {
         .unwrap_or(target)
 }
 
-/// 同方言直接还原：当前仅 SQLite（sltAST → SQL）。
-fn direct_restore(sql: &str, source: SqlDialect) -> Result<String> {
-    match source {
-        SqlDialect::Sqlite => {
-            let batch = dendro_parse::dialect::slt::parse(sql)
-                .map_err(|e| SqlError::syntax(format!("SQLite parse error: {e}")))?;
-            Ok(dendro_parse::dialect::slt::unparse::unparse_batch(&batch))
-        }
-        SqlDialect::Pg => Err(SqlError::not_supported(
-            "PG same-dialect restore pending (dendro-parse P1)",
-        )),
-        SqlDialect::MySql => Err(SqlError::not_supported(
-            "MySQL same-dialect restore pending (dendro-parse P2)",
-        )),
-    }
-}
 
 fn lower(
     sql: &str,

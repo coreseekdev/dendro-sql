@@ -101,9 +101,16 @@
 
 ## D-26 pipeline 同方言直接还原（MLIR 语义）
 
-- `Mode::Gateway{target}` 且目标方言 == 源方言：`direct=true`，返回
-  `dendro_parse::dialect::slt::unparse` 的方言重建结果；**不 lower、不做元数据改写**。
+- `Mode::Gateway{target}` 且目标方言 == 源方言：`direct=true`，**操作单位是 IR**——
+  先 lower 到 SSA，再从 IR 发射（不做跨方言 legalize、不施加元数据改写）。
 - 跨方言（如 sqlite→pg-16）：`direct=false`，走 `lower(meta) → legalize → emit`。
 - `Prepared` 变为 `{module: Option, root: Option, sql, report, direct}`。
 - 测试 pipeline 6 条：跨方言 emit（pg-16，DISTINCT 已消）、同方言直接还原（DISTINCT 保留、
   module=None）、Frontend、CASE/CAST、不支持源/DML 显式 0A000。
+
+## D-27 IR 单位 e2e（SQL→IR→SQL→IR）
+
+- `tests/ir_roundtrip.rs`：12 个 SELECT 形状走 `lower → emit(sqlite-3.50) → lower`，
+  两次 IR 经 `ssa_to_plan` 解码必须相等（`SELECT/WHERE/ORDER/LIMIT/GROUP/HAVING/DISTINCT/
+  JOIN/CASE/CAST/算术/IN`）。
+- 明确：AST unparse 仅供解析层调试/方言辅助；**pipeline 与改写以 IR 为操作单位**。

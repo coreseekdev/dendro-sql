@@ -76,7 +76,7 @@ fn gateway_mode_emits_target_sql() {
     assert!(sql.to_ascii_uppercase().contains("SELECT"), "{sql}");
     assert!(!sql.to_ascii_uppercase().contains("DISTINCT"), "DISTINCT should be eliminated: {sql}");
     assert!(p.report.is_some());
-    assert!(!p.direct);
+    assert!(!p.direct, "cross-dialect conversion");
 }
 
 #[test]
@@ -148,8 +148,9 @@ fn same_dialect_gateway_restores_directly_and_keeps_dialect_features() {
         MigrationPolicy::default(),
     )
     .expect("same-dialect gateway");
-    assert!(p.direct);
-    assert!(p.module.is_none());
+    assert!(p.direct, "same-dialect flag");
+    assert!(p.module.is_some(), "IR is the unit of operation");
     let sql = p.sql.unwrap();
+    // 同方言不施加元数据改写：DISTINCT 原样保留（经 IR 发射）。
     assert!(sql.to_ascii_uppercase().contains("DISTINCT"), "{sql}");
 }

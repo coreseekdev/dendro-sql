@@ -223,7 +223,7 @@ fn expr_tables(expr: &Expr, bits: u8, out: &mut Vec<(String, u8)>) {
             ControlFlow::Continue(())
         }
     }
-    expr.visit(&mut V { bits, out });
+    let _ = expr.visit(&mut V { bits, out });
 }
 
 fn factor_tables_merge(tf: &TableFactor, bits: u8, out: &mut Vec<(String, u8)>) {
