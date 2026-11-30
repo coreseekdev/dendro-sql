@@ -101,3 +101,18 @@ fn unsupported_source_and_dml_are_explicit() {
     )
     .is_err());
 }
+
+#[test]
+fn case_expression_is_emitted() {
+    let cat = catalog();
+    let p = prepare_with_meta(
+        "SELECT CASE WHEN id > 0 THEN 1 ELSE 0 END FROM users",
+        SqlDialect::Sqlite,
+        Some(&cat),
+        Mode::Gateway { target: "sqlite-3.50".into() },
+        MigrationPolicy::default(),
+    )
+    .expect("gateway prepare CASE");
+    let sql = p.sql.unwrap();
+    assert!(sql.to_ascii_uppercase().contains("CASE"), "{sql}");
+}
