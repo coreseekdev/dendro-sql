@@ -95,3 +95,25 @@ fn file_format_detection() {
     assert_eq!(FileFormat::from_path(Path::new("a.toml")).unwrap(), FileFormat::Toml);
     assert!(FileFormat::from_path(Path::new("a.json")).is_err());
 }
+
+#[test]
+fn gateway_type_compatibility_is_explicit() {
+    use dendro_sql::{compatible, Compatibility, SqlType};
+    assert_eq!(compatible(&SqlType::Bool, "pg-16"), Compatibility::Exact);
+    // DESIGN §5 的有损案例必须显式 Lossy，不得静默 Exact。
+    assert!(matches!(
+        compatible(
+            &SqlType::Timestamp { instant: true, precision: None },
+            "mysql-8.0"
+        ),
+        Compatibility::Lossy(_)
+    ));
+    assert!(matches!(
+        compatible(&SqlType::Decimal { p: Some(38), s: Some(10) }, "sqlite-3.50"),
+        Compatibility::Lossy(_)
+    ));
+    assert!(matches!(
+        compatible(&SqlType::Bool, "oracle-23"),
+        Compatibility::No(_)
+    ));
+}

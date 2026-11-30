@@ -49,6 +49,7 @@ pub use catalog::{
     SqlType, TableName, TableDef, TableStats, ValueConstraint, ValueField, ValueType,
     ValueTypeBinding, VectorElem,
 };
+pub use dendro_ir::{compatible, Compatibility};
 pub use dialect::{DialectProfile, SqlDialect};
 pub use emit::{emit_target_sql, render_migration_report, EmitError, EmitOutput};
 pub use error::{Result, SqlError};

@@ -79,3 +79,12 @@
   COPY FROM t:2 / 可写 CTE s:1,t:2,w:1 / EXISTS CTE s:8,t:1,w:1），逐行人工审阅。
 - 已知未修（诚实记录）：CTE **别名**仍被当作表引用（`w:1` 假阳性，先前即存在）；
   DDL 权限位（CREATE/ALTER/DROP）仍不产出（所有权面归执行器）。
+
+## D-19 跨方言类型兼容 `compatible(src, target)`（WS6 部分，2026-11-30）
+
+- `dendro-ir::compat`：`Exact | Lossy(原因) | No(原因)`；`dendro_sql` re-export。
+- DESIGN §5 有损案例显式：timestamptz→MySQL/SQLite、jsonb→MySQL、numeric→SQLite、
+  bytea→SQLite(64KB)、enum→SQLite/命名 enum→MySQL、uuid/interval、128bit→No、
+  array→MySQL/SQLite No、未知目标/Other→No（fail-closed）。
+- 测试：dendro-ir 3 条 + dendro-sql meta_provider 1 条。
+- 待：把 `compatible` 接进 `emit_target_sql` 的列类型诊断（当前仅类型层可调用）。
