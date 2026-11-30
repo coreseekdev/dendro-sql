@@ -52,3 +52,14 @@
 - 端到端测试 `tests/meta_provider.rs`：introspect base + 文件 ext → Composite
   → `dendro_parse::lowering::sqlite::parse_sqlite_to_ssa_with_meta` 消除 DISTINCT。
 - 结论：SQLite 嵌入式与网关**同一份 provider 代码**；dendro-sql 仅做入口与编排。
+
+## D-17 安全收口 WS2：受保护表钩子 + temp 遮蔽拒绝
+
+- 新增 `stmtir::AccessGateContext { protected: &dyn Fn(&TableName) -> bool }` 与
+  `check_ir_access_with(ir, mode, policy, Option<&ctx>)`；`check_ir_access` 兼容不变。
+- 规则（**不分读写模式**都强制）：**会话 temp（创建或引用）与受保护表同名 → 42501 拒绝**，
+  防 temp 遮蔽绕过 RowPolicy/审计。CREATE 经 plan 的 `Create/Ddl{object}` 识别。
+- 测试 `stmtir::access_gate_tests` 3 条（readwrite 创建拒绝、注册 temp 引用拒绝、
+  非受保护 temp 放行）。全量绿。
+- 仍待：`SessionLocal 永不放宽 RowPolicy` 的网关策略接线（policy provider 已在
+  `policy.rs`，本钩子只负责遮蔽拒绝）。

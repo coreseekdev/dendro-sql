@@ -50,11 +50,11 @@ dendro-parse (git rev 钉) ──→ dendro-sql ←── dendro-ir (git rev 钉
   奇偶测试双基线零漂移**为切换判据；每构造切换一笔原子提交
 - 阻塞项：PG 待 dendro-parse P1；MySQL 待 P2
 
-### WS2 安全收口：policy provider 钩子 + temp 遮蔽拒绝
-- `SessionTemps` 已有；缺**受保护表清单**的注入口：`AccessGateContext { protected: &dyn Fn(&TableName) -> bool }`
-  形态进 `stmtir::check_ir_access` 调用方；规则已定（DESIGN §3）：IR 门拒绝创建与受保护
-  表同名的 temp 表；SessionLocal 永不放宽 RowPolicy
-- 测试：遮蔽翻转用例（temp 遮蔽同名受保护表 → 拒绝）
+### WS2 安全收口：policy provider 钩子 + temp 遮蔽拒绝（2026-11-30 落地）
+- ✅ `AccessGateContext { protected: &dyn Fn(&TableName) -> bool }` + `check_ir_access_with`；
+  IR 门拒绝创建/引用与受保护表同名的会话 temp（42501，读写均强制）。
+- 测试：`stmtir::access_gate_tests`（创建拒绝 / 注册引用拒绝 / 非受保护放行）。
+- 待：SessionLocal 永不放宽 RowPolicy 的网关策略接线。
 
 ### WS3 required_privs 覆盖面补全（golden 已定格缺口的可见性）
 - 缺口：可写 CTE 的 INSERT 目标/源行、表达式子查询内 DML、MERGE/COPY/DDL 臂

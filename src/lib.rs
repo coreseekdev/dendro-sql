@@ -57,7 +57,8 @@ pub use plan::{print_plan, Plan, SchemaLookup};
 pub use sqlite_frontend::parse_sqlite_to_ssa;
 pub use policy::{inject_statement, RowPolicy, SqlLiteral};
 pub use stmtir::{
-    build_statement_ir, check_ir_access, is_ir_read_only, DdlKind, Effects, ScopeEvidence,
+    build_statement_ir, check_ir_access, check_ir_access_with, is_ir_read_only, AccessGateContext,
+    DdlKind, Effects, ScopeEvidence,
     SessionState, SessionTemps, Selection, StatementIr, StatementPlan, TableRef, WriteTarget,
 };
 pub use validate::{

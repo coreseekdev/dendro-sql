@@ -761,7 +761,64 @@ fn first_keyword(stmt: &Statement) -> String {
 ///   `allow_temp_ddl`（MySQL 只读副本的 temp DDL 语义）；
 /// - 锁读 → 拒绝（PG 语义）；
 /// - `Other` 面只拒不放：ReadOnly/TxnControl/SessionControl 放行，其余拒绝。
+/// 受保护表钩子（WS2）：网关注入“哪些共享表受保护”（多租户/策略表）。
+/// 规则（不依赖 AccessMode，读写下均强制）：**会话 temp 与受保护表同名 →
+/// 拒绝**（创建或引用），防止 temp 遮蔽绕过 RowPolicy/审计。
+pub struct AccessGateContext<'a> {
+    pub protected: &'a dyn Fn(&TableName) -> bool,
+}
+
+/// 兼容入口（无受保护表钩子）。
 pub fn check_ir_access(ir: &StatementIr, mode: AccessMode, policy: &GatePolicy) -> Result<()> {
+    check_ir_access_with(ir, mode, policy, None)
+}
+
+/// 带受保护表钩子的 IR 门。
+pub fn check_ir_access_with(
+    ir: &StatementIr,
+    mode: AccessMode,
+    policy: &GatePolicy,
+    gate: Option<&AccessGateContext<'_>>,
+) -> Result<()> {
+    if let Some(gate) = gate {
+        let deny_shadow = |name: &TableName| -> Result<()> {
+            if (gate.protected)(name) {
+                Err(SqlError::new(
+                    "42501",
+                    format!(
+                        "temporary table `{}` shadows a protected table",
+                        name.name
+                    ),
+                ))
+            } else {
+                Ok(())
+            }
+        };
+        for w in &ir.effects.writes {
+            if w.scope == ScopeRef::SessionLocal {
+                deny_shadow(&w.name)?;
+            }
+        }
+        // CREATE 目标不在 effects.writes（走 plan 的 Create/Ddl 信封）。
+        let created = match &ir.plan {
+            StatementPlan::Create { object, .. } => Some(object),
+            StatementPlan::Ddl {
+                object: Some(object),
+                ..
+            } => Some(object),
+            _ => None,
+        };
+        if let Some(obj) = created {
+            if obj.scope == ScopeRef::SessionLocal {
+                deny_shadow(&obj.name)?;
+            }
+        }
+        for r in &ir.effects.reads {
+            if r.scope == ScopeRef::SessionLocal {
+                deny_shadow(&r.name)?;
+            }
+        }
+    }
     if mode == AccessMode::ReadWrite {
         return Ok(());
     }
@@ -1011,4 +1068,73 @@ fn catalog_table() -> crate::catalog::TableDef {
         sources: vec![],
     }
 }
+}
+
+#[cfg(test)]
+mod access_gate_tests {
+    use super::*;
+    use crate::access::GatePolicy;
+    use crate::catalog::InMemoryCatalog;
+
+    fn ir_with(sql: &str, temps: &SessionTemps) -> StatementIr {
+        let stmts = crate::parse::parse_batch(sql, crate::dialect::SqlDialect::Pg).unwrap();
+        build_statement_ir(&stmts[0], &InMemoryCatalog::new(true), temps)
+    }
+
+    fn protected(name: &TableName) -> bool {
+        name.name.eq_ignore_ascii_case("orders")
+    }
+
+    #[test]
+    fn temp_create_shadowing_protected_is_denied_even_readwrite() {
+        let temps = SessionTemps::new(true);
+        let ir = ir_with("CREATE TEMP TABLE orders (id int)", &temps);
+        let gate = AccessGateContext { protected: &protected };
+        let err = check_ir_access_with(
+            &ir,
+            AccessMode::ReadWrite,
+            &GatePolicy::default(),
+            Some(&gate),
+        )
+        .unwrap_err();
+        assert_eq!(err.state, "42501");
+        // 无钩子时行为不变
+        assert!(check_ir_access(&ir, AccessMode::ReadWrite, &GatePolicy::default()).is_ok());
+    }
+
+    #[test]
+    fn temp_reference_shadowing_protected_is_denied() {
+        let mut temps = SessionTemps::new(true);
+        temps.register(&TableName::simple("orders"));
+        let ir = ir_with("SELECT * FROM orders", &temps);
+        assert_eq!(
+            ir.effects.reads[0].scope,
+            ScopeRef::SessionLocal,
+            "registered temp should resolve SessionLocal"
+        );
+        let gate = AccessGateContext { protected: &protected };
+        let err = check_ir_access_with(
+            &ir,
+            AccessMode::ReadOnly,
+            &GatePolicy::default(),
+            Some(&gate),
+        )
+        .unwrap_err();
+        assert_eq!(err.state, "42501");
+    }
+
+    #[test]
+    fn non_protected_temp_is_allowed() {
+        let mut temps = SessionTemps::new(true);
+        temps.register(&TableName::simple("scratch"));
+        let ir = ir_with("SELECT * FROM scratch", &temps);
+        let gate = AccessGateContext { protected: &protected };
+        assert!(check_ir_access_with(
+            &ir,
+            AccessMode::ReadOnly,
+            &GatePolicy::default(),
+            Some(&gate)
+        )
+        .is_ok());
+    }
 }
